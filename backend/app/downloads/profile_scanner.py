@@ -87,10 +87,11 @@ async def scan_instagram_profile(target: str, limit: int = 18) -> ProfileScanRes
             raise ValueError(f"O perfil @{username} não foi encontrado no Instagram.")
         except Exception as e:
             err_msg = str(e)
-            if "429" in err_msg or "Too Many Requests" in err_msg or "login" in err_msg.lower():
+            err_lower = err_msg.lower()
+            if "429" in err_msg or "401" in err_msg or "too many requests" in err_lower or "unauthorized" in err_lower or "login" in err_lower:
                 raise ValueError(
-                    f"O Instagram aplicou limite temporário de requisições anônimas para o perfil @{username}. "
-                    "Para baixar, cole diretamente o link do Post ou Reels desejado (ex: https://instagram.com/p/... ou /reel/...)."
+                    f"O Instagram limitou ou exigiu login para listar o perfil @{username} anonimamente. "
+                    "Cole diretamente o link do Post, Foto, Carrossel ou Reels desejado (ex.: https://instagram.com/p/... ou /reel/...)."
                 )
             raise ValueError(f"Não foi possível carregar o perfil @{username}: {err_msg}")
 

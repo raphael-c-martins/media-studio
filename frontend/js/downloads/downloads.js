@@ -52,7 +52,9 @@ function selectPlatform(platform) {
 function isProfileTarget(target) {
   const lower = target.toLowerCase();
   if (target.startsWith('@')) return true;
-  if (lower.includes('instagram.com/')) return !/\/(p|reel|stories|tv)\//.test(lower);
+  if (lower.includes('instagram.com/') || lower.includes('instagr.am/')) {
+    return !/\/(p|reel|reels|stories|tv)\//.test(lower);
+  }
   if (/(twitter|x)\.com\//.test(lower)) return !lower.includes('/status/');
   if (lower.includes('tiktok.com/@')) return !lower.includes('/video/');
   if (lower.includes('youtube.com/@')) return !lower.includes('watch?v=');
@@ -189,12 +191,15 @@ function updateCarouselButton() {
 }
 
 function carouselPayload(data, item) {
-  return {
+  const payload = {
     url: item.url,
-    direct_media_url: item.download_url,
     media_type: item.media_type === 'video' ? 'video' : 'image',
     custom_title: `${data.author || 'instagram'}_${data.id}_${item.index}`,
   };
+  if (item.media_type !== 'video' && item.download_url) {
+    payload.direct_media_url = item.download_url;
+  }
+  return payload;
 }
 
 async function downloadCarouselItem(data, item, button) {

@@ -40,8 +40,8 @@ def detect_platform(url: str) -> str:
 
 
 def is_instagram_post(url: str) -> bool:
-    lower = url.lower()
-    return "instagram.com" in lower and any(part in lower for part in ("/p/", "/reel/", "/tv/"))
+    from app.downloads.instagram_helper import extract_shortcode
+    return extract_shortcode(url) is not None
 
 
 def get_base_ydl_opts() -> Dict[str, Any]:
@@ -73,24 +73,31 @@ def _format_duration(duration: int) -> str:
 
 
 async def extract_media_info(url: str) -> MediaInfoResponse:
+    from app.downloads.instagram_helper import (
+        canonical_instagram_url,
+        extract_instagram_post_info,
+        extract_video_format_options,
+    )
+
     if is_instagram_post(url):
-        from app.downloads.instagram_helper import extract_instagram_post_info
         try:
             insta_info = await extract_instagram_post_info(url)
             if insta_info:
                 return insta_info
         except Exception as exc:
             logger.warning("Extrator do Instagram falhou: %s", exc)
+        target_url = canonical_instagram_url(url)
+    else:
+        target_url = url
 
     def _extract():
         with yt_dlp.YoutubeDL(get_base_ydl_opts()) as ydl:
-            return ydl.extract_info(url, download=False)
+            return ydl.extract_info(target_url, download=False)
 
     try:
         info = await asyncio.to_thread(_extract)
     except Exception as exc:
-        if "instagram.com" in url.lower():
-            from app.downloads.instagram_helper import extract_instagram_post_info
+        if "instagram.com" in url.lower() or "instagr.am" in url.lower():
             insta_info = await extract_instagram_post_info(url)
             if insta_info:
                 return insta_info
@@ -107,26 +114,7 @@ async def extract_media_info(url: str) -> MediaInfoResponse:
     if len(description) > 300:
         description = description[:300] + "..."
 
-    formats: List[FormatOption] = []
-    seen_resolutions = set()
-    for item in info.get("formats") or []:
-        vcodec = item.get("vcodec", "none")
-        acodec = item.get("acodec", "none")
-        resolution = item.get("resolution") or (f"{item.get('height')}p" if item.get("height") else None)
-        if not resolution or vcodec == "none" or resolution in seen_resolutions:
-            continue
-        seen_resolutions.add(resolution)
-        formats.append(FormatOption(
-            format_id=str(item.get("format_id", "")),
-            ext=item.get("ext", "mp4"),
-            resolution=resolution,
-            filesize_approx=item.get("filesize") or item.get("filesize_approx"),
-            note=item.get("format_note", ""),
-            vcodec=vcodec,
-            acodec=acodec,
-            has_video=True,
-            has_audio=acodec != "none",
-        ))
+    formats = extract_video_format_options(info)
 
     return MediaInfoResponse(
         url=url,
