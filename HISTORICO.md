@@ -19,6 +19,15 @@ Registro das decisões do projeto. O histórico completo de cada ferramenta ante
 
 ## Linha do tempo
 
+### [29/11/2026] - Correção do bloqueio 401 e suporte resiliente a posts, fotos e carrosséis do Instagram (Issue #3)
+- **Causa raiz:** links copiados de perfis no navegador (`instagram.com/<usuario>/p/...` e `/reels/...`) não eram reconhecidos por `extract_shortcode()`, o `instaloader` anônimo falhava com `401 Unauthorized` / `429` em `/graphql/query`, o extrator via `yt-dlp` abortava sem `ignore_no_formats_error` em carrosséis mistos ou fotos, e o `QueueManager` enviava Reels de volta ao `instaloader` em vez de concluir pelo `yt-dlp`.
+- **Correção (`backend/app/downloads/instagram_helper.py`, `downloader.py`, `queue_manager.py`, `profile_scanner.py`, `frontend/js/downloads/downloads.js`):**
+  - Normalização canônica de URLs (`/p/`, `/reel/`, `/reels/`, `/tv/` com ou sem `@usuario` no caminho).
+  - Fallback automático via `yt-dlp` (`ignore_no_formats_error=True`) para prévia e download de fotos em resolução original, carrosséis mistos (fotos + vídeos com áudio MP4+AAC) e geração de `.zip`.
+  - Roteamento direto de Reels do Instagram para o `yt-dlp`, mantendo qualidade, corte e extração de áudio; fallback automático para `instagram_helper` em posts sem faixas de vídeo.
+  - Mensagem clara no scanner de perfil (`@usuario`) quando o Instagram limitar listagem anônima (`401`/`429`).
+- **Regressão:** 5 novos testes offline em `backend/tests/test_instagram_downloads.py`.
+
 ### [26/11/2026] - Desfoque de placa com rastreamento, corte e áudio em vídeos (Issue #1 / ID-011)
 - Adicionada na aba **Frames** a edição manual e offline de vídeo para o fluxo do Relíquias Itaboraí (`backend/app/frames/video_blur.py`, `video_routes.py` e `frontend/js/frames/video-blur.js`), documentada em [docs/designs/desfoque-placa-motion-track.md](docs/designs/desfoque-placa-motion-track.md).
 - **Rastreamento de movimento (motion track):** desenho de múltiplas máscaras (`pixelate`, `blur` ou `solid`) sobre a prévia em tempo exato (`GET /preview?exact=true`), acompanhamento bidirecional ou *"daqui pra frente"* usando OpenCV (`TM_CCOEFF_NORMED` com janela local, contexto `1.35x`, micro-escalas e subamostragem máxima de 30 fps), correção manual por arraste/alças e opção *"Ocultar daqui"* sem interpolação fantasma em lacunas ocultas.

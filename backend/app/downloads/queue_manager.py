@@ -13,6 +13,7 @@ import yt_dlp
 from app import config
 from app.database import get_db_connection, get_setting, utc_now
 from app.downloads.downloader import build_download_options, detect_platform, extract_media_info, is_instagram_post
+from app.downloads.instagram_helper import canonical_instagram_url, extract_img_index
 from app.downloads.models import DownloadRequest
 from app.downloads.storage import StorageError, resolve_download_folder, safe_filename, unique_path
 from app.net_guard import download_public_file
@@ -169,7 +170,11 @@ class QueueManager:
 
         if req.direct_media_url:
             file_path, title = await self._download_direct(download_id, req, target_folder)
-        elif is_instagram_post(req.url):
+        elif is_instagram_post(req.url) and (
+            req.format_id == "carousel_all"
+            or req.media_type == "image"
+            or extract_img_index(req.url) is not None
+        ):
             file_path, title = await self._download_instagram(download_id, req, target_folder)
         else:
             file_path, title = await self._download_with_ytdlp(download_id, req, target_folder, cancel_event)
@@ -248,14 +253,16 @@ class QueueManager:
                 if path and Path(path).exists():
                     final_path = str(Path(path).resolve())
 
+        target_url = canonical_instagram_url(req.url) if is_instagram_post(req.url) else req.url
+
         def _run():
             opts = build_download_options(req, folder, progress_hook)
             opts["postprocessor_hooks"] = [postprocessor_hook]
             with yt_dlp.YoutubeDL(opts) as ydl:
-                preview = ydl.extract_info(req.url, download=False)
+                preview = ydl.extract_info(target_url, download=False)
                 if preview and preview.get("is_live"):
                     raise ValueError("Transmissões ao vivo em andamento não podem ser baixadas. Aguarde o fim da live.")
-                return ydl.extract_info(req.url, download=True)
+                return ydl.extract_info(target_url, download=True)
 
         try:
             info = await asyncio.to_thread(_run)
