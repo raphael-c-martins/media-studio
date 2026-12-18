@@ -1,18 +1,18 @@
-# Ambiente virtual e caches
+﻿# Ambiente virtual e caches
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Segredos e variáveis de ambiente
+# Segredos e variÃ¡veis de ambiente
 .env
 .env.*
 *.pem
 *.key
 *.pfx
 
-# Dados locais (banco, downloads, temporários)
+# Dados locais (banco, downloads, temporÃ¡rios)
 /data/
 /downloads/
 /temp/
@@ -23,7 +23,7 @@ __pycache__/
 *.sqlite
 *.sqlite3
 
-# Logs e diagnósticos
+# Logs e diagnÃ³sticos
 logs/
 *.log
 
@@ -37,3 +37,5 @@ scratch/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+\# Antigos projetos/
